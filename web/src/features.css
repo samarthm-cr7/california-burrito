@@ -125,6 +125,12 @@ body { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org
 .confetti i { position: absolute; left: 50%; top: -18px; width: 8px; height: 12px; animation: burst 0.9s ease-out forwards; }
 @keyframes burst { from { transform: none; opacity: 1; } to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
 
+/* laptop widths: the bill table must keep its Total column beside the open bill */
+@media (min-width: 1061px) and (max-width: 1400px) {
+  .bills { grid-template-columns: minmax(0, 1fr) 250px; gap: 18px; }
+  .bills th, .bills td { padding: 9px 4px; font-size: 13px; }
+  .bills th:nth-child(4), .bills td:nth-child(4) { display: none; }
+}
 @media (max-width: 1060px) {
   .marquee { grid-template-columns: repeat(2, 1fr); }
 }
@@ -138,5 +144,6 @@ body { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org
   .fo-row { grid-template-columns: 1fr 76px 1fr; }
   .fo-head select { font-size: 17px; }
   .bay { min-height: 0; }
+  .league :is(th, td):is(:nth-child(4), :nth-child(6), :nth-child(7), :nth-child(8)) { display: none; }
 }
 @media print { .picado, .sunburst, .tour, .tools { display: none !important; } }

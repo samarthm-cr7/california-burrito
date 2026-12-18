@@ -103,7 +103,7 @@ function Tray({ meta, filters, result, onChange }: ViewProps) {
           <button
             key={g}
             className={filters.groups.length && !filters.groups.includes(i) ? 'dim' : ''}
-            style={{ flexGrow: result.groups.revenue[i], flexBasis: 0, background: GROUP_COLORS[i], color: i === 2 ? 'var(--ink)' : '#fff' }}
+            style={{ flexGrow: result.groups.revenue[i], flexBasis: 0, background: GROUP_COLORS[i], color: i === 2 ? '#2b160e' : '#fff' }}
             aria-pressed={filters.groups.includes(i)}
             aria-label={`${g}, ${pct(result.groups.revenue[i] / total)} of sales`}
             title={`${g}: ${rupees(result.groups.revenue[i])}`}

@@ -200,7 +200,7 @@ tr.sel td { background: var(--ink); color: var(--sheet); }
 .dish .leader { flex: 1; border-bottom: 2px dotted var(--hair); min-width: 14px; }
 .dish .meta { display: flex; justify-content: space-between; font: 500 11px var(--mono); opacity: 0.75; }
 .dish .gauge { display: block; height: 3px; margin-top: 2px; }
-.house { font: 800 12px var(--display); background: var(--mustard); color: var(--ink); padding: 0 5px; text-transform: uppercase; }
+.house { font: 800 12px var(--display); background: var(--mustard); color: #2b160e; padding: 0 5px; text-transform: uppercase; }
 
 /* ---------- planner ---------- */
 .planner { display: grid; grid-template-columns: repeat(13, minmax(44px, 1fr)); gap: 3px; align-items: end; }

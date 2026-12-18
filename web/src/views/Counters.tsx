@@ -83,7 +83,7 @@ export default function Counters(props: ViewProps) {
 
       <Section title="League table" note="Sparklines show weekly sales for the whole year, each on its own scale, so compare shapes rather than heights.">
         <div className="table-scroll">
-          <table>
+          <table className="league">
             <thead>
               <tr>
                 <th>#</th><th>Counter</th><th className="r">Sales</th><th className="r">Share</th>
