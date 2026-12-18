@@ -185,7 +185,7 @@ def handler(event: dict, context: object = None) -> dict:
         "statusCode": status,
         "headers": {
             "content-type": "application/json",
-            # data is immutable per deployment, so identical queries can be served from the edge
+            # data is immutable per deployment, so identical queries can safely be cached
             "cache-control": "public, max-age=300, s-maxage=86400" if status == 200 else "no-store",
         },
         "body": json.dumps(body, separators=(",", ":")),
