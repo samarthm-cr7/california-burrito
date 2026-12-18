@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactElement } from 'react'
 import { engine } from '../engine/client'
 import type { Filters, Meta, Result } from '../engine/types'
 import { encode } from '../lib/filters'
@@ -82,7 +82,7 @@ export default function Receipt({ meta, filters, result }: Props) {
   async function exportCsv() {
     setNote('Preparing CSV…')
     const { csv, rows } = await engine.csv(filters)
-    download(`the-pass_${rows}-rows.csv`, csv)
+    download(`rolled-up_${rows}-rows.csv`, csv)
     setNote(`${num(rows)} rows exported`)
     setTimeout(() => setNote(''), 4000)
   }
@@ -101,7 +101,7 @@ export default function Receipt({ meta, filters, result }: Props) {
     names.map((n, i) => ({ n, v: values[i] })).filter((x) => x.v > 0)
 
   return (
-    <aside className="receipt-col" aria-label="Summary of the current selection">
+    <aside className="receipt-col" data-tour="receipt" aria-label="Summary of the current selection">
       <div className="receipt-actions">
         <button className="btn primary" onClick={runAudit} disabled={audit.state === 'running'}>
           {audit.state === 'running' ? 'Asking the database…' : 'Audit these numbers with SQL'}
@@ -128,6 +128,18 @@ export default function Receipt({ meta, filters, result }: Props) {
         {audit.state === 'done' && (
           <div className={'audit ' + (audit.ok ? 'up' : 'down')} role="status">
             <span className="stamp">{audit.ok ? 'SQL verified' : 'Mismatch'}</span>
+            {audit.ok && (
+              <div className="confetti" aria-hidden="true">
+                {Array.from({ length: 22 }, (_, i) => (
+                  <i key={i} style={{
+                    background: ['#f2a90c', '#d6336c', '#0e7c7b', '#5b8c2a', '#c4301a'][i % 5],
+                    '--x': `${Math.cos(i * 1.7) * (50 + (i % 4) * 26)}px`,
+                    '--y': `${Math.sin(i * 1.7) * (30 + (i % 3) * 22) - 20}px`,
+                    '--r': `${i * 67}deg`,
+                  } as CSSProperties} />
+                ))}
+              </div>
+            )}
             <p>
               SQLite says {rupees(audit.revenue)} · {audit.ms.toFixed(0)} ms round trip
             </p>

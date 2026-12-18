@@ -49,7 +49,7 @@ export default function FilterRail({ meta, filters, onChange }: Props) {
   return (
     <div className="rail-zone" ref={root}>
       <div className="rail" />
-      <div className="wrap tickets-row" role="group" aria-label="Filters">
+      <div className="wrap tickets-row" role="group" aria-label="Filters" data-tour="rail">
         {slips.map((s) => {
           const chosen = filters[s.key]
           const names = chosen.map((v) => s.options.find((o) => o.value === v)?.label ?? v)

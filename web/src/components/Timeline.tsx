@@ -50,7 +50,7 @@ export default function Timeline({ meta, filters, result, onChange }: Props) {
   const x1 = (filters.to + 1) * step
 
   return (
-    <div className="wrap timeline">
+    <div className="wrap timeline" data-tour="timeline">
       <div className="timeline-head">
         <h2>
           {dateLabel(meta.start, filters.from)} to {dateLabel(meta.start, filters.to)}

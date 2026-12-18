@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Burrito, Loader, PapelPicado, Sunburst } from './components/Art'
+import CommandBar from './components/CommandBar'
+import Tour from './components/Tour'
 import FilterRail from './components/FilterRail'
 import Receipt from './components/Receipt'
 import Timeline from './components/Timeline'
@@ -9,6 +12,8 @@ import { compact, num } from './lib/format'
 import Bills from './views/Bills'
 import Counters from './views/Counters'
 import Findings from './views/Findings'
+import Lab from './views/Lab'
+import Replay from './views/Replay'
 import MenuView from './views/MenuView'
 import Overview from './views/Overview'
 import Rush from './views/Rush'
@@ -18,10 +23,21 @@ const VIEWS = [
   ['counters', 'Counters'],
   ['menu', 'Menu'],
   ['rush', 'Rush hours'],
+  ['replay', 'Live replay'],
+  ['lab', 'Upsell lab'],
   ['bills', 'Bills'],
   ['findings', 'Signal or noise'],
 ] as const
 type View = (typeof VIEWS)[number][0]
+
+const TOUR_KEY = 'rolled-up:tour-seen'
+/** Storage can be blocked (private mode); the app must still work without it. */
+const stored = (key: string) => {
+  try { return localStorage.getItem(key) } catch { return null }
+}
+const store = (key: string, value: string) => {
+  try { localStorage.setItem(key, value) } catch { /* ignore */ }
+}
 
 const readView = (): View => {
   const v = new URLSearchParams(location.search).get('view')
@@ -35,6 +51,31 @@ export default function App() {
   const [view, setView] = useState<View>(readView)
   const [error, setError] = useState('')
   const latest = useRef(0)
+  const [touring, setTouring] = useState(() => !stored(TOUR_KEY) || new URLSearchParams(location.search).has('tour'))
+  const [commanding, setCommanding] = useState(false)
+  const [night, setNight] = useState(() => stored('rolled-up:night') === '1')
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = night ? 'night' : 'day'
+    store('rolled-up:night', night ? '1' : '0')
+  }, [night])
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setCommanding((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [])
+
+  const tourView = useCallback((v: string) => setView(v as View), [])
+  const closeTour = useCallback(() => {
+    store(TOUR_KEY, '1')
+    setTouring(false)
+  }, [])
 
   useEffect(() => {
     engine.load().then(
@@ -67,14 +108,7 @@ export default function App() {
       </div>
     )
   }
-  if (!meta || !filters || !result) {
-    return (
-      <div className="boot" role="status">
-        <strong>Firing…</strong>
-        <p>Loading 300,000 line items</p>
-      </div>
-    )
-  }
+  if (!meta || !filters || !result) return <Loader />
 
   const go = (v: View) => {
     setView(v)
@@ -85,11 +119,21 @@ export default function App() {
   return (
     <>
       <header className="mast">
+        <PapelPicado />
+        <Sunburst />
         <div className="wrap">
+          <div className="tools" data-tour="tools">
+            <button onClick={() => setCommanding(true)}>Type to filter<kbd>Ctrl K</kbd></button>
+            <button aria-pressed={night} onClick={() => setNight(!night)}>{night ? '☀ Day shift' : '☾ Night shift'}</button>
+            <button onClick={() => setTouring(true)}>Take the tour</button>
+          </div>
           <div className="mast-top">
             <div className="wordmark">
-              <h1>The Pass</h1>
-              <p>Sales analytics for {meta.brand}. Everything that left the kitchen, in one place.</p>
+              <Burrito className="mascot" />
+              <div>
+                <h1>Rolled Up</h1>
+                <p className="credit">300,000 line items, wrapped tight. Sales data: {meta.brand}, six Bengaluru counters.</p>
+              </div>
             </div>
             <dl className="mast-stats">
               <div><dt>Records</dt><dd>{num(meta.rows)}</dd></div>
@@ -98,7 +142,7 @@ export default function App() {
               <div><dt>Year’s sales</dt><dd>₹{compact(meta.control.revenue)}</dd></div>
             </dl>
           </div>
-          <nav className="tabs" aria-label="Sections">
+          <nav className="tabs" aria-label="Sections" data-tour="tabs">
             {VIEWS.map(([id, label]) => (
               <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => go(id)}>{label}</button>
             ))}
@@ -111,7 +155,7 @@ export default function App() {
 
       <div className="wrap floor">
         <Receipt meta={meta} filters={filters} result={result} />
-        <main className="stage">
+        <main className="stage" data-tour="stage">
           {result.totals.orders === 0 && view !== 'bills' ? (
             <div className="notice">Nothing was sold for that combination. Void a filter or widen the dates.</div>
           ) : view === 'overview' ? (
@@ -122,6 +166,10 @@ export default function App() {
             <MenuView {...props} />
           ) : view === 'rush' ? (
             <Rush {...props} />
+          ) : view === 'replay' ? (
+            <Replay {...props} />
+          ) : view === 'lab' ? (
+            <Lab {...props} />
           ) : view === 'bills' ? (
             <Bills {...props} />
           ) : (
@@ -130,10 +178,18 @@ export default function App() {
         </main>
       </div>
 
+      {commanding && (
+        <CommandBar meta={meta} filters={filters} onClose={() => setCommanding(false)}
+          onRun={(f, v) => { setFilters(f); if (v) go(v as View) }} />
+      )}
+      {touring && <Tour onView={tourView} onClose={closeTour} />}
+
       <footer>
         <div className="wrap">
           {num(meta.rows)} rows · workbook {(meta.quality.sourceBytes / 1e6).toFixed(1)} MB → snapshot {(meta.quality.snapshotBytes / 1e6).toFixed(1)} MB before compression · last recompute {result.ms.toFixed(1)} ms ·{' '}
           <a href="https://github.com/samarthm-cr7/california-burrito">Source and design notes</a>
+          <br />
+          A candidate project for the California Burrito technical assessment. Not an official California Burrito product.
         </div>
       </footer>
     </>
