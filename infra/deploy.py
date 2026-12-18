@@ -1,7 +1,7 @@
 """One-command deploy with the AWS CLI:  python infra/deploy.py [--skip-build]
 
 Builds the data and web app, packages the Lambda with its database, creates or updates the
-CloudFormation stack, uploads the site and invalidates CloudFront.
+CloudFormation stack and publishes the site to Amplify Hosting.
 """
 from __future__ import annotations
 
@@ -11,6 +11,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -41,6 +43,33 @@ def package() -> tuple[Path, str]:
     return out, f"api/{digest.hexdigest()[:16]}.zip"
 
 
+def publish(app_id: str) -> None:
+    """Amplify manual deployment: zip the build, upload to the presigned URL, start and wait."""
+    dist = ROOT / "web" / "dist"
+    bundle = Path(tempfile.gettempdir()) / f"{STACK}-site.zip"
+    with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED) as z:
+        for file in dist.rglob("*"):
+            # the uncompressed snapshot is only for tests; browsers fetch the .gz
+            if file.is_file() and file.name != "sales.bin":
+                z.write(file, file.relative_to(dist).as_posix())
+    job = json.loads(run(AWS, "amplify", "create-deployment", "--app-id", app_id, "--branch-name", "main",
+                         "--output", "json", capture=True))
+    request = urllib.request.Request(job["zipUploadUrl"], data=bundle.read_bytes(), method="PUT",
+                                     headers={"Content-Type": "application/zip"})
+    urllib.request.urlopen(request, timeout=120).close()
+    run(AWS, "amplify", "start-deployment", "--app-id", app_id, "--branch-name", "main",
+        "--job-id", job["jobId"], "--query", "jobSummary.status", "--output", "text")
+    for _ in range(60):
+        status = run(AWS, "amplify", "get-job", "--app-id", app_id, "--branch-name", "main", "--job-id", job["jobId"],
+                     "--query", "job.summary.status", "--output", "text", capture=True)
+        if status == "SUCCEED":
+            return
+        if status in ("FAILED", "CANCELLED"):
+            raise SystemExit(f"Amplify deployment {status}")
+        time.sleep(3)
+    raise SystemExit("Amplify deployment timed out")
+
+
 def main() -> None:
     if "--skip-build" not in sys.argv:
         run(sys.executable, "etl/build.py")
@@ -63,19 +92,7 @@ def main() -> None:
     outputs = json.loads(run(AWS, "cloudformation", "describe-stacks", "--stack-name", STACK,
                              "--query", "Stacks[0].Outputs", "--output", "json", capture=True))
     values = {o["OutputKey"]: o["OutputValue"] for o in outputs}
-    site = f"s3://{values['SiteBucketName']}"
-    dist = ROOT / "web" / "dist"
-    # hashed assets never change; everything else must be revalidated on each deploy
-    run(AWS, "s3", "sync", str(dist / "assets"), f"{site}/assets", "--delete",
-        "--cache-control", "public,max-age=31536000,immutable", "--only-show-errors")
-    # CloudFront only compresses an allow-list of content types; octet-stream is not on it, wasm is.
-    # The worker reads the file as an ArrayBuffer, so the label changes nothing but the transfer size.
-    run(AWS, "s3", "cp", str(dist / "data" / "sales.bin"), f"{site}/data/sales.bin",
-        "--content-type", "application/wasm", "--cache-control", "public,max-age=300", "--only-show-errors")
-    run(AWS, "s3", "sync", str(dist), site, "--exclude", "assets/*", "--exclude", "data/sales.bin",
-        "--cache-control", "public,max-age=300", "--only-show-errors")
-    run(AWS, "cloudfront", "create-invalidation", "--distribution-id", values["DistributionId"],
-        "--paths", "/*", "--query", "Invalidation.Status", "--output", "text")
+    publish(values["AmplifyAppId"])
     print("\nLive at", values["Url"])
 
 

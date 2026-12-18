@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+import gzip
 import json
 import sqlite3
 import sys
@@ -125,7 +126,9 @@ def build(source: Path) -> None:
         "control": {"revenue": int(df["rev"].sum()), "units": int(df["Quantity"].sum())},
     }
     WEB_OUT.mkdir(parents=True, exist_ok=True)
-    (WEB_OUT / "sales.bin").write_bytes(bytes(blob))
+    (WEB_OUT / "sales.bin").write_bytes(bytes(blob))  # read by the tests
+    # pre-compressed, so the transfer is small on any static host; mtime=0 keeps builds reproducible
+    (WEB_OUT / "sales.bin.gz").write_bytes(gzip.compress(bytes(blob), 9, mtime=0))
     (WEB_OUT / "meta.json").write_text(json.dumps(meta, separators=(",", ":")), encoding="utf-8")
 
     write_db(orders, df, items, outlets, types, pays, groups, start)

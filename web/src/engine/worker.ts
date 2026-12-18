@@ -15,7 +15,7 @@ self.onmessage = async (e: MessageEvent<Request>) => {
     if (msg.kind === 'load') {
       const [m, bin] = await Promise.all([
         fetch(msg.base + 'data/meta.json').then(ok).then((r) => r.json()),
-        fetch(msg.base + 'data/sales.bin').then(ok).then((r) => r.arrayBuffer()),
+        fetch(msg.base + 'data/sales.bin.gz').then(ok).then(inflate),
       ])
       meta = m
       cols = decode(meta, bin)
@@ -28,6 +28,14 @@ self.onmessage = async (e: MessageEvent<Request>) => {
   } catch (err) {
     self.postMessage({ id: msg.id, error: String(err) })
   }
+}
+
+/** Unzips the snapshot, unless the host already did so through Content-Encoding. */
+async function inflate(r: Response): Promise<ArrayBuffer> {
+  const raw = await r.arrayBuffer()
+  const head = new Uint8Array(raw, 0, 2)
+  if (head[0] !== 0x1f || head[1] !== 0x8b) return raw
+  return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
 
 function ok(r: Response) {
