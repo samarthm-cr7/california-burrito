@@ -1,4 +1,4 @@
-import type { Filters, Meta, Result } from './types'
+import type { Filters, Meta, ReplayOrder, Result } from './types'
 import type { Request } from './worker'
 
 type Pending = { resolve: (v: any) => void; reject: (e: Error) => void }
@@ -28,5 +28,6 @@ function call<T>(body: Body): Promise<T> {
 export const engine = {
   load: () => call<Meta>({ kind: 'load', base: new URL(import.meta.env.BASE_URL, location.href).href }),
   query: (filters: Filters) => call<Result>({ kind: 'query', filters }),
+  day: (day: number, filters: Filters) => call<ReplayOrder[]>({ kind: 'day', day, filters }),
   csv: (filters: Filters) => call<{ csv: string; rows: number }>({ kind: 'csv', filters }),
 }

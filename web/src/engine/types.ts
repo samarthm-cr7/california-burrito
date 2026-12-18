@@ -59,6 +59,16 @@ export interface Series {
   units: number[]
 }
 
+export interface ReplayOrder {
+  bill: number
+  sec: number
+  outlet: number
+  type: number
+  total: number
+  /** [item index, quantity] */
+  items: [number, number][]
+}
+
 export interface Result {
   totals: Totals
   previous: Totals | null

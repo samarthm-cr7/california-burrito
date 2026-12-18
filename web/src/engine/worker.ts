@@ -1,10 +1,11 @@
-import { decode, query, toCsv } from './query'
+import { decode, ordersOfDay, query, toCsv } from './query'
 import type { Columns, Filters, Meta } from './types'
 
 export type Request =
   | { id: number; kind: 'load'; base: string }
   | { id: number; kind: 'query'; filters: Filters }
   | { id: number; kind: 'csv'; filters: Filters }
+  | { id: number; kind: 'day'; day: number; filters: Filters }
 
 let meta: Meta
 let cols: Columns
@@ -22,6 +23,8 @@ self.onmessage = async (e: MessageEvent<Request>) => {
       reply(msg.id, meta)
     } else if (msg.kind === 'query') {
       reply(msg.id, query(meta, cols, msg.filters))
+    } else if (msg.kind === 'day') {
+      reply(msg.id, ordersOfDay(meta, cols, msg.filters, msg.day))
     } else {
       reply(msg.id, toCsv(meta, cols, msg.filters))
     }

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { emptyFilters, encode, parse } from '../lib/filters'
-import { decode, query, toCsv } from './query'
+import { decode, ordersOfDay, query, toCsv } from './query'
 import type { Meta } from './types'
 
 const dir = new URL('../../public/data/', import.meta.url)
@@ -48,6 +48,13 @@ describe.skipIf(!built)('query engine on the built snapshot', () => {
   it('exports exactly the filtered rows', () => {
     const f = { ...all, from: 10, to: 12, groups: [1] }
     expect(toCsv(meta, cols, f).rows).toBe(query(meta, cols, f).totals.lines)
+  })
+
+  it('replays a day that adds up to the daily total', () => {
+    const f = { ...all, types: [2] }
+    const orders = ordersOfDay(meta, cols, f, 100)
+    expect(sum(orders.map((o) => o.total))).toBe(query(meta, cols, f).daily.revenue[100])
+    expect(orders.every((o, i) => i === 0 || orders[i - 1].sec <= o.sec)).toBe(true)
   })
 
   it('round-trips filters through the URL', () => {

@@ -1,4 +1,4 @@
-import type { Columns, Filters, Meta, Result, Series, Totals } from './types'
+import type { Columns, Filters, Meta, ReplayOrder, Result, Series, Totals } from './types'
 
 export const HIST_BUCKETS = 21
 
@@ -228,4 +228,33 @@ export function toCsv(meta: Meta, c: Columns, f: Filters): { csv: string; rows: 
     }
   }
   return { csv: out.join('\n'), rows: out.length - 1 }
+}
+
+/** Every order of one day that passes the other filters, in the order it was rung up. */
+export function ordersOfDay(meta: Meta, c: Columns, f: Filters, target: number): ReplayOrder[] {
+  const okOutlet = lookup(meta.outlets.length, f.outlets)
+  const okType = lookup(meta.types.length, f.types)
+  const okPay = lookup(meta.pays.length, f.pays)
+  const okHour = lookup(24, f.hours)
+  const okGroup = lookup(meta.groups.length, f.groups)
+  const okItem = lookup(meta.items.length, f.items)
+
+  const out: ReplayOrder[] = []
+  let line = 0
+  for (let o = 0; o < c.day.length; o++) {
+    const first = line
+    line += c.nlines[o]
+    const sec = c.sec[o]
+    if (c.day[o] !== target || !okOutlet[c.outlet[o]] || !okType[c.type[o]] || !okPay[c.pay[o]] || !okHour[(sec / 3600) | 0]) continue
+    const items: [number, number][] = []
+    let total = 0
+    for (let l = first; l < line; l++) {
+      const id = c.item[l]
+      if (!okGroup[meta.items[id].g] || !okItem[id]) continue
+      items.push([id, c.qty[l]])
+      total += meta.items[id].price * c.qty[l]
+    }
+    if (items.length) out.push({ bill: meta.billBase + o, sec, outlet: c.outlet[o], type: c.type[o], total, items })
+  }
+  return out.sort((a, b) => a.sec - b.sec)
 }
