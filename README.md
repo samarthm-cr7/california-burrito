@@ -1,37 +1,181 @@
-# The Pass
+# 🌯 Rolled Up
 
-Sales analytics for a six-outlet burger chain: 300,000 line items, 110,478 bills, one year.
+**300,000 line items, wrapped tight.** A sales analytics dashboard for a six-outlet quick-service chain in
+Bengaluru, built for the California Burrito technical assessment.
 
-**Live:** https://main.d1ff291667dfjf.amplifyapp.com
+### ▶ Live: https://main.d1ff291667dfjf.amplifyapp.com
+
+The first visit opens a one-minute guided tour (skippable, and replayable from the top bar).
 
 ![Overview](docs/overview.png)
 
-The design follows the objects of a restaurant rather than a generic admin template. Filters hang from a
-ticket rail, the KPIs print as a till receipt, outlets sit on a metro-style map of Bengaluru, and the menu
-is ranked as a printed menu.
+> The data set names the brand *Burger Town*, so the dashboard reports it under that name. This is a candidate
+> project, not an official California Burrito product. All artwork is original.
 
-## What it does
+---
 
-| Screen | Question it answers |
+## Contents
+
+[Highlights](#highlights) · [Screens](#screens) · [Architecture](#architecture) ·
+[Data pipeline](#data-pipeline) · [Decisions and trade-offs](#decisions-and-trade-offs) ·
+[Performance](#performance) · [Run locally](#run-locally) · [Deploy](#deploy) · [API](#api) ·
+[Assumptions](#assumptions) · [What the data says](#what-the-data-says)
+
+## Highlights
+
+The design borrows from a burrito shop instead of an admin template: papel picado over a sunset sign, filters
+that hang from a ticket rail, KPIs that print as a till receipt, outlets on a metro-style map and a ranked
+printed menu.
+
+| Feature | What it does |
 |---|---|
-| **The pass** | How much did we sell, when, of what, and how was it ordered and paid? |
-| **Counters** | Which outlets lead, and is the gap footfall or basket size? |
-| **Menu** | Which dishes earn, and which are popular but cheap, or dear but slow? |
-| **Rush hours** | When is the kitchen busy, and how many people does each hour need? |
-| **Bills** | What was on a specific bill? Server-side search, sort and pagination. |
-| **Signal or noise** | Which differences are real enough to act on? |
+| **Guided tour** | Spotlights each part of the app, with Skip, Back and keyboard control |
+| **Live receipt** | Headline numbers for the current filters, with change against the previous period |
+| **Audit with SQL** | The server recounts the same selection from the database and stamps the receipt if revenue, bills, units and lines all match |
+| **Year scrubber** | Drag across 365 days to choose a range |
+| **Live replay** | Plays back any real day order by order, per outlet, against a typical day |
+| **Upsell lab** | "Want a drink with that?" turns attach rates into rupees under an assumption you choose |
+| **Face-off** | Compares any two outlets head to head |
+| **Signal or noise** | Plain-language findings, each tested for significance before it is claimed |
+| **Shift planner** | Suggests staff per hour from the demand curve |
+| **Ctrl + K** | Type `delivery koramangala last 30 days` to filter |
+| **Night shift** | Dark theme for late hours |
+| **Share and export** | The whole view lives in the URL; CSV export matches the filtered rows exactly; printable receipt |
 
-Things worth trying:
+## Screens
 
-- Drag across the year strip to pick a date range.
-- Press **Audit these numbers with SQL**. The server re-computes the headline from SQLite and stamps the receipt if revenue, bills, units and line items all match.
-- Filter anything, then **Copy link**: the whole view is encoded in the URL.
-- **Export CSV** gives exactly the line items behind the current view.
+| Guided tour | Live replay |
+|---|---|
+| ![Tour](docs/tour.png) | ![Replay](docs/replay.png) |
+| **Outlets** | **Menu** |
+| ![Counters](docs/counters.png) | ![Menu](docs/menu.png) |
+| **Upsell lab** | **Signal or noise** |
+| ![Upsell lab](docs/lab.png) | ![Findings](docs/findings.png) |
+| **Rush hours** | **Night shift** |
+| ![Rush hours](docs/rush.png) | ![Night](docs/night.png) |
 
-Bonus items covered: advanced cross-filtering, CSV export, responsive layout, caching and performance work,
-rule-based insights, and one-command infrastructure. Authentication is deliberately left out (see trade-offs).
+## Architecture
 
-## Run it locally
+```mermaid
+flowchart LR
+    subgraph build["Build time"]
+        X[("data.xlsx<br/>13.2 MB")] --> E["etl/build.py<br/>validate and model"]
+        E --> S["sales.bin.gz<br/>typed columns"]
+        E --> D[("orders.db<br/>SQLite")]
+    end
+
+    subgraph aws["AWS"]
+        A["Amplify Hosting<br/>app and snapshot"]
+        G["API Gateway<br/>throttled HTTP API"]
+        L["Lambda<br/>Python + SQLite"]
+        A -- "/api/* proxy" --> G --> L
+    end
+
+    subgraph browser["Browser"]
+        UI["React UI"] <--> W["Web worker<br/>query engine"]
+    end
+
+    S --> A
+    D --> L
+    A -- "app" --> UI
+    A -- "snapshot" --> W
+    UI -- "bills, audit" --> A
+```
+
+**Two query paths, one filter language.**
+
+- *Dashboard aggregates run in the browser.* A web worker passes once over 110k bills and 300k lines on each
+  change, so filtering needs no network and no spinner.
+- *Bill-level queries run on the server.* Search, sorting and pagination are what a database is good at, and it
+  is the path that would take over if the data outgrew the browser.
+
+They are independent implementations, so they can check each other:
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant R as Receipt
+    participant W as Web worker
+    participant API as Lambda + SQLite
+    U->>R: change a filter
+    R->>W: query(filters)
+    W-->>R: totals and breakdowns
+    U->>R: Audit these numbers with SQL
+    R->>API: GET /api/summary?filters
+    API-->>R: revenue, orders, units, lines
+    R->>R: compare all four
+    R-->>U: "SQL verified" or "Mismatch"
+```
+
+## Data pipeline
+
+The data is small once modelled, and it never changes. That drove the design.
+
+```mermaid
+flowchart TD
+    A["300,000 flat rows"] --> B{"Invariants hold?<br/>no nulls, one price per item,<br/>one outlet and payment per bill,<br/>contiguous bill numbers"}
+    B -- no --> F["Stop with a clear error"]
+    B -- yes --> C["Split into bill columns and line columns<br/>names become 1-byte codes, price looked up per item"]
+    C --> D["1.7 MB typed arrays<br/>0.85 MB gzipped"]
+    C --> E["Normalised, indexed SQLite"]
+    D --> T["Tests reconcile both with<br/>totals taken from the workbook"]
+    E --> T
+```
+
+```mermaid
+erDiagram
+    ORDERS ||--|{ LINES : contains
+    ITEMS ||--o{ LINES : sold_as
+    CATEGORIES ||--o{ ITEMS : groups
+    OUTLETS ||--o{ ORDERS : takes
+    ORDER_TYPES ||--o{ ORDERS : classifies
+    PAYMENTS ||--o{ ORDERS : settles
+    ORDERS {
+        int bill PK
+        int day
+        int sec
+        int units
+        int total
+    }
+    LINES {
+        int bill FK
+        int item FK
+        int qty
+    }
+    ITEMS {
+        int id PK
+        string name
+        int price
+    }
+```
+
+## Decisions and trade-offs
+
+| Decision | Why | What it costs |
+|---|---|---|
+| Aggregate in the client | Instant filtering, static hosting, no database load per interaction | First visit downloads the snapshot; past a few million rows the server path (or DuckDB) should take over |
+| SQLite inside the Lambda package | Read-only data needs no database server, connection pool or idle bill | New data means a redeploy; no writes |
+| No Postgres | Nothing needs concurrent writes | The first thing to change for live point-of-sale feeds |
+| Hand-drawn SVG with D3 scales | The map, clock, tray, menu and dials are not stock charts | More code to own than a chart library |
+| Rules, not a language model, for insights and Ctrl+K | Deterministic, testable and free; each finding states its test. Bedrock was not available on the deploy account | Only understands a fixed vocabulary |
+| Pre-gzipped snapshot | Small transfer on any static host | A few milliseconds to unpack; needs `DecompressionStream` |
+| Amplify instead of S3 + CloudFront | The account was not verified to create CloudFront distributions | Less control over cache behaviour |
+| No authentication | Reviewers can open the link; data is read-only | Add Cognito before using real sales data |
+| Public API, throttled to 20 req/s | Caps what an open endpoint can cost | Heavy legitimate use would be limited |
+
+## Performance
+
+Measured in desktop Edge on a laptop. Your numbers will vary; the footer shows your last recompute.
+
+| Measure | Result |
+|---|---|
+| Source workbook → shipped snapshot | 13.2 MB → 0.85 MB over the wire |
+| JavaScript bundle | about 105 KB gzipped |
+| Recompute after a filter change | median 64 ms over 30 changes (range 14–160 ms), off the main thread |
+| Dashboard interactive on the live site | 0.9–1.6 s after navigation |
+| SQL audit | about 0.1 s for a filtered selection; about 1 s for the full year |
+
+## Run locally
 
 Needs Python 3.11+ and Node 20+. Put the assessment workbook at `data/data.xlsx` (it is not committed).
 
@@ -46,8 +190,8 @@ cd web && npm ci && npm run dev      # terminal 2: app on :5173, proxies /api
 Tests:
 
 ```bash
-python -m unittest discover api      # API: reconciliation, partitioning, hostile input
-cd web && npm test                   # engine: reconciliation, cross-filtering, export, URL state
+python -m unittest discover api      # reconciliation, partitioning, hostile input
+cd web && npm test                   # engine, cross-filtering, export, replay, URL state, command parser
 ```
 
 ## Deploy
@@ -58,81 +202,54 @@ Needs the AWS CLI with credentials and a default region.
 python infra/deploy.py
 ```
 
-It runs the ETL and web tests, builds the app, packages the Lambda with its database, applies
+This runs the ETL and web tests, builds the app, packages the Lambda with its database, applies
 `infra/template.yaml` with CloudFormation and publishes the site to Amplify Hosting.
 
-```
-                        ┌──────── AWS Amplify Hosting ────────┐
- browser ──────────────▶│ /*      app + gzipped snapshot (CDN) │
-   └ web worker         │ /api/*  proxy → API Gateway → Lambda │
-     (all aggregation)  └───────────────────────── (+SQLite) ──┘
-```
+## API
 
-The first design used S3 behind CloudFront. The deploy account was not verified for new CloudFront
-distributions, so hosting moved to Amplify, which gives HTTPS, a CDN and the same-origin `/api` proxy.
+| Endpoint | Returns |
+|---|---|
+| `GET /api/health` | Row count |
+| `GET /api/summary` | Revenue, bills, units and lines for a selection |
+| `GET /api/tickets?sort=recent\|oldest\|largest&page=1&q=` | 25 bills per page, searchable by bill number |
+| `GET /api/tickets/{bill}` | One bill with its items |
 
-## How the data is handled
-
-The first thing to notice about the data is that it is **small once modelled, and never changes**.
-
-1. `etl/build.py` reads the workbook and refuses to continue unless its assumptions hold: no nulls, one price
-   per item, one outlet/time/payment per bill, contiguous bill numbers.
-2. It splits the flat rows into bill-level and line-level columns. Names become one-byte codes and price is
-   looked up from the item. The 13.2 MB workbook becomes **1.7 MB of typed arrays** (about 0.85 MB gzipped, shipped pre-compressed and unpacked in the worker).
-3. It also writes a normalised, indexed SQLite database.
-
-**Dashboard aggregates run in the browser.** A web worker makes one pass over 110k bills and 300k lines per
-filter change, so filtering and date dragging need no network and no spinner. Measured on the live site in
-desktop Edge on a laptop: median 64 ms per recompute over 30 date changes (range 14–160 ms), and the dashboard
-was interactive 0.9–1.6 s after navigation. The footer shows the time of your last recompute.
-
-**Bill-level queries run on the server.** Paginating and searching bills is what a database is good at, and it
-keeps the pattern that would be needed if the data outgrew the browser.
-
-**The two are checked against each other.** They are independent implementations of the same filter language.
-The audit button compares them live, and tests reconcile both with totals taken directly from the workbook.
-
-## Decisions and trade-offs
-
-| Decision | Why | What it costs |
-|---|---|---|
-| Aggregate in the client | Instant filtering; static hosting; no database load per interaction | First visit downloads the snapshot; the approach stops being sensible at a few million rows, when the API's SQL path (or DuckDB) should take over |
-| SQLite inside the Lambda package | Read-only data needs no database server, no connection pool, no idle bill | New data means a redeploy; no writes |
-| No Postgres | Nothing here needs concurrent writes or a shared mutable state | Would be the first change for live point-of-sale feeds |
-| Hand-drawn SVG with D3 scales, no chart kit | The map, service clock, tray and menu board are not stock charts; bundle stays near 98 KB gzipped | More code to own than Recharts |
-| Rules, not an LLM, for insights | Deterministic, testable, free, and each claim states its test. Amazon Bedrock was not enabled on the deploy account | Cannot answer free-form questions |
-| Pre-gzipped snapshot | Small transfer on any static host, without relying on the CDN to compress a binary file | A few milliseconds to unpack in the worker; needs `DecompressionStream` (current browsers have it) |
-| No authentication | Reviewers should be able to open the link; the data is read-only | Anyone with the URL can see it; add Cognito before using real sales data |
-| Public API, throttled | 20 requests/s limit caps cost; browsers cache responses for five minutes | Heavy legitimate use would be rate-limited |
+Filters are shared with the page URL: `from`, `to` (day index), `o` outlet, `g` category, `i` dish,
+`y` order type, `p` payment, `d` weekday, `h` hour. Lists are dot-separated, for example `o=1.3&h=19.20`.
+All values are validated and every query is parameterised.
 
 ## Assumptions
 
 - A **bill** is one `BillNo`; revenue is `Price × Quantity`. There is no tax, discount or refund data.
-- When a category or dish filter is on, revenue counts only matching lines, and a bill counts if it has at
-  least one. "Average bill" is relabelled "spend per bill (selection)" so it is not misread.
-- "Previous period" is the same number of days immediately before the range, and is hidden when the data does not reach back that far.
-- June 2025 and June 2026 are partial months, so trends are drawn by day, not by month.
-- Timestamps are shown exactly as recorded (no time-zone conversion).
-- The outlet map is schematic. Positions are approximate and the coloured lines are not real metro routes.
-- Menu engineering normally uses margin. With no cost data, price stands in, and the screen says so.
+- With a category or dish filter, revenue counts only matching lines and a bill counts if it has at least one.
+  "Average bill" is relabelled "spend per bill (selection)".
+- "Previous period" is the same number of days just before the range, hidden when the data does not reach back.
+- June 2025 and June 2026 are partial months, so trends are drawn by day.
+- Timestamps are shown as recorded, with no time-zone conversion.
+- The outlet map is schematic; its coloured lines are not real metro routes.
+- There is no food-cost data, so menu engineering uses price in place of margin, and the screen says so.
+- The upsell figure is a what-if, not a forecast: the acceptance rate is chosen by the user.
 
-## What the data says (and does not)
+## What the data says
 
 - 58% of bills arrive in five of thirteen opening hours (12–2pm, 7–10pm).
-- Koramangala sells 2.4× what MG Road does, but average bills differ by about 1%: the gap is footfall.
-- Weekday, delivery mix by outlet, category pairing and year-on-year drift are all within noise. The
-  dashboard says so instead of drawing conclusions from them.
-- 591 bills total ₹0 (only free dips on them). Worth checking at the till.
+- Koramangala sells 2.4× what MG Road does, but average bills differ by about 1%, so the gap is footfall.
+- 63% of bills have no drink. If one in ten of those added one, that is about ₹6 lakh more a year.
+- Weekday, delivery mix by outlet, category pairing and year-on-year drift are within noise.
+- 591 bills total ₹0 (only free dips on them), worth checking at the till.
 
 The unusually even distributions suggest the data set is generated, which is one more reason the app tests
 differences before describing them.
 
-## Layout
+## Project layout
 
 ```
 etl/     workbook → snapshot + SQLite
 api/     Lambda handler, local runner, tests
-web/     React + TypeScript app (engine/ holds the worker and query code)
+web/     React + TypeScript app
+  src/engine/       worker and query engine
+  src/views/        one file per screen
+  src/components/   tour, receipt, filters, command bar, artwork
+  src/lib/          filters, formatting, insights, command parser
 infra/   CloudFormation template and deploy script
 ```
-
