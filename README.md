@@ -16,10 +16,30 @@ The first visit opens a one-minute guided tour (skippable, and replayable from t
 
 ## Contents
 
-[Highlights](#highlights) · [Screens](#screens) · [Architecture](#architecture) ·
+[The brief](#the-brief-point-by-point) · [Highlights](#highlights) · [Screens](#screens) · [Architecture](#architecture) ·
 [Data pipeline](#data-pipeline) · [Decisions and trade-offs](#decisions-and-trade-offs) ·
 [Performance](#performance) · [Run locally](#run-locally) · [Deploy](#deploy) · [API](#api) ·
 [Assumptions](#assumptions) · [What the data says](#what-the-data-says)
+
+## The brief, point by point
+
+| Asked for | In this project |
+|---|---|
+| Handle ~300K rows, with reasoning | [Data pipeline](#data-pipeline) and [Decisions and trade-offs](#decisions-and-trade-offs) |
+| Summary metrics and KPIs | Total records in the header; sales, bills, units, average bill and more on the live receipt |
+| At least two visualisation types | Trend line, bar charts, weekday and hour heatmap, 24-hour clock, outlet map, dials |
+| Filter by date range and category | Year scrubber, category and dish filters |
+| Filter by region and status | Region is the outlet (each is a Bengaluru locality). The data has no status column, so order type and payment method cover that role |
+| Performance | [Measured results](#performance) |
+| Live deployment | https://main.d1ff291667dfjf.amplifyapp.com |
+| Public repository, meaningful history | Conventional commits |
+| *Bonus:* advanced filtering | Dish, hour, weekday and payment filters, click-to-filter charts, Ctrl+K |
+| *Bonus:* data export | CSV of the filtered rows, printable receipt, shareable link |
+| *Bonus:* responsive design | Phone to desktop |
+| *Bonus:* insights from the data | Signal or noise: statistical rules, not a generative model |
+| *Bonus:* caching | Built assets cached for a year, API responses at the edge for a day, data snapshot for 5 minutes then revalidated |
+| *Bonus:* infrastructure automation | CloudFormation template and a one-command deploy |
+| *Bonus:* authentication | Not built, so reviewers can open the link directly |
 
 ## Highlights
 
