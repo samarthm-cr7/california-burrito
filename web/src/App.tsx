@@ -72,8 +72,15 @@ export default function App() {
   }, [])
 
   const tourView = useCallback((v: string) => setView(v as View), [])
+  // the tour walks through other screens; put people back where they were afterwards
+  const viewBeforeTour = useRef(view)
+  const startTour = () => {
+    viewBeforeTour.current = view
+    setTouring(true)
+  }
   const closeTour = useCallback(() => {
     store(TOUR_KEY, '1')
+    setView(viewBeforeTour.current)
     setTouring(false)
   }, [])
 
@@ -125,7 +132,7 @@ export default function App() {
           <div className="tools" data-tour="tools">
             <button onClick={() => setCommanding(true)}>Type to filter<kbd>Ctrl K</kbd></button>
             <button aria-pressed={night} onClick={() => setNight(!night)}>{night ? '☀ Day shift' : '☾ Night shift'}</button>
-            <button onClick={() => setTouring(true)}>Take the tour</button>
+            <button onClick={startTour}>Take the tour</button>
           </div>
           <div className="mast-top">
             <div className="wordmark">

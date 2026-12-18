@@ -36,10 +36,9 @@ export default function Tour({ onView, onClose }: { onView: (view: string) => vo
   }, [])
 
   const finish = useCallback(() => {
-    onView('overview')
     window.scrollTo({ top: 0 })
     onClose()
-  }, [onClose, onView])
+  }, [onClose])
 
   useEffect(() => {
     if (step.view) onView(step.view)
