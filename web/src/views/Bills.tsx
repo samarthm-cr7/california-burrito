@@ -67,7 +67,7 @@ export default function Bills({ filters }: ViewProps) {
   return (
     <Section
       title="Bill finder"
-      note="Every one of the underlying bills, queried live from the SQL database with the same filters as the rest of the page."
+      note="Every underlying bill, queried live from the SQL database with the page’s filters. A category or dish filter lists bills that contain it; totals are for the whole bill."
       aside={
         <div className="seg" role="group" aria-label="Sort bills">
           {(['largest', 'recent', 'oldest'] as Sort[]).map((s) => (

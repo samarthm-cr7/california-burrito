@@ -61,7 +61,9 @@ export function findings(meta: Meta, f: Filters, r: Result): Finding[] {
       id: 'gap', verdict: hi.v / lo.v > 1.2 ? 'signal' : 'noise', view: 'counters',
       figure: (hi.v / lo.v).toFixed(1) + '×',
       title: `${hi.name} outsells ${lo.name}`,
-      body: spread < 0.05
+      body: hi.v / lo.v <= 1.2
+        ? `These counters are within 20% of each other, too close to treat one as a problem.`
+        : spread < 0.05
         ? `Yet average bills differ by only ${pct(spread)} across counters. The gap is footfall, not upselling: the lever for ${lo.name} is getting more people in.`
         : `Average bills also differ by ${pct(spread)}, so both footfall and basket size are in play.`,
       how: `${hi.name} ${money(hi.v)} vs ${lo.name} ${money(lo.v)}.`,
