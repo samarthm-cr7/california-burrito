@@ -2,19 +2,19 @@
    Flat ink, paper and signage colours. No rounded cards, no gradients-as-decoration. */
 
 :root {
-  --paper: #e9e8df;
-  --sheet: #fbfaf4;
-  --ink: #17201b;
-  --muted: #55615a;
-  --hair: #c6c5b8;
-  --chili: #c93416;
-  --mustard: #e8a200;
-  --leaf: #146c4e;
-  --cobalt: #2844b8;
-  --teal: #087987;
-  --plum: #7b2b5b;
-  --clay: #8f5a32;
-  --steel: #2b332f;
+  --paper: #f2e7cd;   /* masa */
+  --sheet: #fffaee;
+  --ink: #2b160e;     /* mole */
+  --muted: #6d5446;
+  --hair: #d5c4a1;
+  --chili: #c4301a;
+  --mustard: #efa30b; /* corn */
+  --leaf: #3d6b22;    /* avocado */
+  --cobalt: #2b47a8;
+  --teal: #0e7674;    /* agave */
+  --plum: #9c2761;    /* hibiscus */
+  --clay: #96592a;
+  --steel: #3b1f14;
 
   --display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
   --body: 'IBM Plex Sans', system-ui, sans-serif;
@@ -39,7 +39,7 @@ h1, h2, h3 { margin: 0; font-family: var(--display); line-height: 1; letter-spac
 
 /* ---------- masthead ---------- */
 .mast { background: var(--chili); color: #fff6e6; }
-.mast-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-top: 18px; }
+.mast-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-top: 10px; }
 .wordmark { display: flex; align-items: flex-end; gap: 16px; }
 .wordmark h1 { font-weight: 900; font-size: clamp(56px, 8vw, 104px); line-height: 0.82; text-transform: uppercase; }
 .wordmark p { margin: 0 0 2px; font: 500 13px/1.35 var(--mono); max-width: 26ch; }
@@ -47,7 +47,7 @@ h1, h2, h3 { margin: 0; font-family: var(--display); line-height: 1; letter-spac
 .mast-stats div { border-left: 2px solid rgb(255 246 230 / 0.5); padding-left: 10px; }
 .mast-stats dt { font: 500 11px var(--mono); opacity: 0.9; }
 .mast-stats dd { margin: 0; font: 800 26px/1.05 var(--display); }
-.tabs { display: flex; gap: 4px; margin-top: 20px; overflow-x: auto; scrollbar-width: none; }
+.tabs { display: flex; gap: 4px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
 .tabs button {
   font: 800 21px/1 var(--display); text-transform: uppercase; color: #fff6e6;
   padding: 12px 22px 10px; white-space: nowrap; border-top: 3px solid transparent;
