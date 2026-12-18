@@ -57,7 +57,7 @@ printed menu.
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph build["Build time"]
         X[("data.xlsx<br/>13.2 MB")] --> E["etl/build.py<br/>validate and model"]
         E --> S["sales.bin.gz<br/>typed columns"]
