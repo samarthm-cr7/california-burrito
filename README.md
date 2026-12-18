@@ -170,9 +170,9 @@ Measured in desktop Edge on a laptop. Your numbers will vary; the footer shows y
 | Measure | Result |
 |---|---|
 | Source workbook → shipped snapshot | 13.2 MB → 0.85 MB over the wire |
-| JavaScript bundle | about 105 KB gzipped |
-| Recompute after a filter change | median 64 ms over 30 changes (range 14–160 ms), off the main thread |
-| Dashboard interactive on the live site | 0.9–1.6 s after navigation |
+| JavaScript bundle | about 106 KB gzipped |
+| Recompute after a filter change | median 35–65 ms across two runs of 30 changes (14–160 ms overall), off the main thread |
+| Dashboard interactive on the live site | 0.7–1.6 s after navigation |
 | SQL audit | about 0.1 s for a filtered selection; about 1 s for the full year |
 
 ## Run locally
