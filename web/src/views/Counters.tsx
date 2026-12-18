@@ -37,7 +37,8 @@ export default function Counters({ meta, filters, result, onChange }: ViewProps)
   const top = Math.max(1, ...revenue)
   const ranked = meta.outlets.map((name, i) => ({ name, i })).sort((a, b) => revenue[b.i] - revenue[a.i])
   const off = (i: number) => filters.outlets.length > 0 && !filters.outlets.includes(i)
-  const scale = width && width < 620 ? 1.5 : 1
+  // on phones the figures move to the table below, leaving large station names only
+  const narrow = width > 0 && width < 620
 
   return (
     <>
@@ -51,8 +52,9 @@ export default function Counters({ meta, filters, result, onChange }: ViewProps)
               <path key={l.color} d={l.d} fill="none" stroke={l.color} strokeWidth={10} strokeLinejoin="round" opacity={0.55} />
             ))}
             {meta.outlets.map((name, i) => {
-              const p = PLACES[name]
-              if (!p) return null
+              const place = PLACES[name]
+              if (!place) return null
+              const p = narrow && place.side === 'left' ? { ...place, side: 'top' as const } : place
               const r = 10 + Math.sqrt(revenue[i] / top) * 26
               const tx = p.side === 'left' ? p.x - r - 12 : p.side === 'right' ? p.x + r + 12 : p.x
               const ty = p.side === 'top' ? p.y - r - 26 : p.y - 2
@@ -62,10 +64,12 @@ export default function Counters({ meta, filters, result, onChange }: ViewProps)
                   {...pressable(() => onChange(toggle(filters, 'outlets', i)), `${name}: ${rupees(revenue[i])}`, filters.outlets.includes(i))}>
                   <circle className="node" cx={p.x} cy={p.y} r={r} fill={filters.outlets.includes(i) ? 'var(--chili)' : 'var(--sheet)'} stroke="var(--ink)" strokeWidth={4} />
                   <circle cx={p.x} cy={p.y} r={4.5} fill="var(--ink)" />
-                  <text x={tx} y={ty} textAnchor={anchor} style={{ fontSize: 20 * scale }}>{name}</text>
-                  <text className="small" x={tx} y={ty + 16 * scale} textAnchor={anchor} style={{ fontSize: 12 * scale }}>
-                    {money(revenue[i])} · {pct(revenue[i] / total)}
-                  </text>
+                  <text x={tx} y={narrow ? ty + 8 : ty} textAnchor={anchor} style={{ fontSize: narrow ? 30 : 20 }}>{name}</text>
+                  {!narrow && (
+                    <text className="small" x={tx} y={ty + 16} textAnchor={anchor} style={{ fontSize: 12 }}>
+                      {money(revenue[i])} · {pct(revenue[i] / total)}
+                    </text>
+                  )}
                 </g>
               )
             })}
