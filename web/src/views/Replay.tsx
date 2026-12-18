@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { engine } from '../engine/client'
+import { startDow } from '../engine/query'
 import type { ReplayOrder } from '../engine/types'
 import { clock, dateLabel, dateOf, money, num, rupees } from '../lib/format'
 import { Section } from '../lib/ui'
@@ -53,11 +54,18 @@ export default function Replay({ meta, filters, result }: ViewProps) {
   const till = served.reduce((s, o) => s + o.total, 0)
   const dayTotal = orders.reduce((s, o) => s + o.total, 0)
 
-  // what an average day in the selected range would have taken by this time
+  // what an average day in the selection would have taken by this time
   const days = filters.to - filters.from + 1
+  const dow0 = startDow(meta.start)
+  let matching = 0
+  for (let d = filters.from; d <= filters.to; d++) {
+    if (!filters.dows.length || filters.dows.includes((d + dow0) % 7)) matching++
+  }
   const typical = result.hours.revenue.reduce((s, v, h) => {
+    // the hourly series ignores the hour filter (so charts can show every hour); apply it here
+    if (filters.hours.length && !filters.hours.includes(h)) return s
     const share = Math.max(0, Math.min(1, (now - h * 3600) / 3600))
-    return s + (v / days) * share
+    return s + (v / Math.max(1, matching)) * share
   }, 0)
   const ahead = till - typical
 
