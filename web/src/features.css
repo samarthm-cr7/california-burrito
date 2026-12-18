@@ -79,14 +79,14 @@ body { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org
 .scrubber { width: 100%; accent-color: var(--chili); margin: 8px 0 0; }
 .caption { font: 500 12px/1.6 var(--mono); color: var(--muted); margin: 6px 0 14px; }
 .stations { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
-.bay { border-top: 6px solid var(--chili); background: var(--sheet); padding: 10px 12px 12px; min-height: 330px; }
+.bay { border-top: 6px solid var(--chili); background: var(--sheet); padding: 10px 12px 12px; min-height: 330px; min-width: 0; }
 .bay h3 { font-size: 22px; font-weight: 800; text-transform: uppercase; }
 .bay-total { display: flex; justify-content: space-between; align-items: baseline; }
 .bay-total b { font: 900 30px var(--display); }
 .bay-total span { font: 500 12px var(--mono); color: var(--muted); }
 .bay-bar { height: 8px; background: var(--hair); }
 .bay-bar i { display: block; height: 100%; background: var(--leaf); }
-.bay ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 7px; }
+.bay ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
 .bay li { background: #fffdf6; color: #2b160e; padding: 6px 8px; font: 500 11px/1.5 var(--mono); box-shadow: 0 2px 0 rgb(59 31 20 / 0.25); animation: drop 0.35s cubic-bezier(0.3, 1.6, 0.6, 1); }
 .bay li div { display: flex; justify-content: space-between; }
 .bay li p { margin: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
