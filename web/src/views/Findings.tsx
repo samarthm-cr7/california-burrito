@@ -9,7 +9,7 @@ export default function Findings({ meta, filters, result, go }: ViewProps & { go
   return (
     <Section
       title="Signal or noise?"
-      note="Plain-language findings for the current selection, each tested before it is claimed. “Signal” means worth acting on. “Noise” means a chart may show a difference, but you should not act on it. These are computed by fixed statistical rules, not a language model."
+      note="Plain-language findings for the current selection, each judged by a fixed rule printed on its card. “Signal” means worth acting on. “Noise” means a chart may show a difference, but it does not pass the rule. No language model is involved."
     >
       {list.length === 0 ? (
         <div className="notice">Fewer than 200 bills in this selection, too few to draw conclusions. Widen the filters.</div>

@@ -17,7 +17,7 @@ export const TOUR_STEPS: Step[] = [
   { title: '4. Eight stations', body: 'Outlet map, ranked menu, rush hours, bill finder and more. Every screen follows your filters.', target: 'tabs', view: 'overview' },
   { title: '5. Replay a day of service', body: 'Press play and watch a real day unfold: tickets drop at each counter and the till climbs against a typical day.', target: 'stage', view: 'replay' },
   { title: '6. “Want a drink with that?”', body: 'The upsell lab turns attach rates into rupees, so you can see what a small change at the counter is worth.', target: 'stage', view: 'lab' },
-  { title: '7. Signal or noise', body: 'Each finding is tested before it is claimed, so nobody acts on a difference that is only chance.', target: 'stage', view: 'findings' },
+  { title: '7. Signal or noise', body: 'Each finding is marked signal or noise by a stated rule, so nobody chases a difference too small to matter.', target: 'stage', view: 'findings' },
   { title: 'Shortcuts, then you’re set', body: 'Press Ctrl+K (or ⌘K) and type “delivery koramangala last 30 days”. Switch to night shift for the late crowd. Replay this tour any time from the top bar.', target: 'tools', view: 'overview' },
 ]
 

@@ -56,7 +56,7 @@ printed menu.
 | **Live replay** | Plays back any real day order by order, per outlet, against a typical day |
 | **Upsell lab** | "Want a drink with that?" turns attach rates into rupees under an assumption you choose |
 | **Face-off** | Compares any two outlets head to head |
-| **Signal or noise** | Plain-language findings, each tested for significance before it is claimed |
+| **Signal or noise** | Plain-language findings, each marked signal or noise by a rule printed on its card (weekday and order-type gaps use a chi-square test) |
 | **Shift planner** | Suggests staff per hour from the demand curve |
 | **Ctrl + K** | Type `delivery koramangala last 30 days` to filter |
 | **Night shift** | Dark theme for late hours |
@@ -177,7 +177,7 @@ erDiagram
 | SQLite inside the Lambda package | Read-only data needs no database server, connection pool or idle bill | New data means a redeploy; no writes |
 | No Postgres | Nothing needs concurrent writes | The first thing to change for live point-of-sale feeds |
 | Hand-drawn SVG with D3 scales | The map, clock, tray, menu and dials are not stock charts | More code to own than a chart library |
-| Rules, not a language model, for insights and Ctrl+K | Deterministic, testable and free; each finding states its test. Bedrock was not available on the deploy account | Only understands a fixed vocabulary |
+| Rules, not a language model, for insights and Ctrl+K | Deterministic, testable and free; each finding states its rule. Bedrock was not available on the deploy account | Only understands a fixed vocabulary |
 | Pre-gzipped snapshot | Small transfer on any static host | A few milliseconds to unpack; needs `DecompressionStream` |
 | Amplify instead of S3 + CloudFront | The account was not verified to create CloudFront distributions | Less control over cache behaviour |
 | No authentication | Reviewers can open the link; data is read-only | Add Cognito before using real sales data |
@@ -255,11 +255,11 @@ All values are validated and every query is parameterised.
 - 58% of bills arrive in five of thirteen opening hours (12–2pm, 7–10pm).
 - Koramangala sells 2.4× what MG Road does, but average bills differ by about 1%, so the gap is footfall.
 - 63% of bills have no drink. If one in ten of those added one, that is about ₹6 lakh more a year.
-- Weekday, delivery mix by outlet, category pairing and year-on-year drift are within noise.
+- Weekday, delivery mix by outlet, category pairing and the change from the start of the year to the end are within noise.
 - 591 bills total ₹0 (only free dips on them), worth checking at the till.
 
-The unusually even distributions suggest the data set is generated, which is one more reason the app tests
-differences before describing them.
+The unusually even distributions suggest the data set is generated, which is one more reason the app separates
+signal from noise before suggesting action.
 
 ## Project layout
 

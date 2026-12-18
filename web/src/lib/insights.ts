@@ -1,6 +1,7 @@
 /**
- * Rule-based findings with a significance check, recomputed for the current selection.
- * The point is to say which differences are worth acting on and which are just noise.
+ * Findings recomputed for the current selection, each marked signal or noise by a fixed rule.
+ * The weekday and order-type rules use a chi-square test; the others use simple cut-offs.
+ * Every card states its rule.
  */
 import { startDow } from '../engine/query'
 import type { Filters, Meta, Result } from '../engine/types'
@@ -44,7 +45,7 @@ export function findings(meta: Meta, f: Filters, r: Result): Finding[] {
       body: real
         ? `Five of the thirteen open hours (12–2pm and 7–10pm) bring this share of bills. Staff and prep to those windows; the afternoon can run lean.`
         : `The five usual rush hours bring about their fair share of bills.`,
-      how: `An even day would put ${pct(fair, 0)} of bills in those five hours.`,
+      how: `Signal above 1.25 times an even share. An even day would put ${pct(fair, 0)} of bills in those five hours.`,
     })
   }
 
@@ -66,7 +67,7 @@ export function findings(meta: Meta, f: Filters, r: Result): Finding[] {
         : spread < 0.05
         ? `Yet average bills differ by only ${pct(spread)} across counters. The gap is footfall, not upselling: the lever for ${lo.name} is getting more people in.`
         : `Average bills also differ by ${pct(spread)}, so both footfall and basket size are in play.`,
-      how: `${hi.name} ${money(hi.v)} vs ${lo.name} ${money(lo.v)}.`,
+      how: `${hi.name} ${money(hi.v)} vs ${lo.name} ${money(lo.v)}. Signal when the gap is over 1.2×.`,
     })
   }
 
@@ -88,8 +89,8 @@ export function findings(meta: Meta, f: Filters, r: Result): Finding[] {
         title: real ? `${best} is genuinely busier` : 'Weekends are not special here',
         body: real
           ? `The gap between the busiest and quietest weekday is larger than chance would produce.`
-          : `${best} is nominally the busiest, but the weekdays are within ordinary variation. A weekend-only promotion or roster has no support in this data.`,
-        how: `Chi-square ${chi.toFixed(1)} against a 1% threshold of ${CHI_01[6]}; busiest–quietest spread per day.`,
+          : `${best} is nominally the busiest, but the gaps between weekdays are too small to act on. A weekend-only promotion or roster has no support in this data.`,
+        how: `Signal needs chi-square above ${CHI_01[6]} (1% level; here ${chi.toFixed(1)}) and a busiest–quietest spread per day above 5%.`,
       })
     }
   }
@@ -119,8 +120,8 @@ export function findings(meta: Meta, f: Filters, r: Result): Finding[] {
       title: real ? `${meta.groups[best.a]} and ${meta.groups[best.b]} travel together` : 'No hidden food pairing',
       body: real
         ? `They share a bill more often than chance. A bundle is worth testing.`
-        : `Even the strongest category pair (${meta.groups[best.a]} + ${meta.groups[best.b]}) shares a bill no more often than chance. Test new combos; do not assume demand for them already shows here.`,
-      how: 'Lift: how often a pair appears together divided by what independent choice would give. 1.00× is pure chance.',
+        : `Even the strongest category pair (${meta.groups[best.a]} + ${meta.groups[best.b]}) shares a bill ${best.lift <= 1 ? 'no more' : 'only slightly more'} often than chance. Test new combos; do not assume demand for them already shows here.`,
+      how: 'Lift: how often a pair appears together divided by what independent choice would give. 1.00× is pure chance; signal above 1.20×.',
     })
   }
 
@@ -129,12 +130,15 @@ export function findings(meta: Meta, f: Filters, r: Result): Finding[] {
   if (combo >= 0 && !f.groups.length && !f.items.length) {
     const rev = r.groups.revenue[combo] / r.totals.revenue
     const units = r.groups.units[combo] / r.totals.units
+    const real = rev > units * 1.5
     out.push({
-      id: 'combos', verdict: rev > units * 1.5 ? 'signal' : 'noise', view: 'menu',
+      id: 'combos', verdict: real ? 'signal' : 'noise', view: 'menu',
       figure: pct(rev, 0),
-      title: 'Combos punch above their weight',
-      body: `They are only ${pct(units, 0)} of items sold but this share of money. Keeping combos visible at the counter protects the average bill.`,
-      how: `Share of sales against share of units. Average bill overall is ${rupees(r.totals.revenue / bills)}.`,
+      title: real ? 'Combos punch above their weight' : 'Combos are in proportion',
+      body: real
+        ? `They are only ${pct(units, 0)} of items sold but this share of money. Keeping combos visible at the counter protects the average bill.`
+        : `They are ${pct(units, 0)} of items sold and this share of money, not far enough apart to act on.`,
+      how: `Signal when share of sales is over 1.5 times share of items. Average bill overall is ${rupees(r.totals.revenue / bills)}.`,
     })
   }
 
@@ -153,7 +157,7 @@ export function findings(meta: Meta, f: Filters, r: Result): Finding[] {
     out.push({
       id: 'mix', verdict: chi > limit ? 'signal' : 'noise', view: 'counters',
       figure: pct(cols[delivery] / n, 0),
-      title: chi > limit ? 'Counters differ in how people order' : 'Every counter orders the same way',
+      title: chi > limit ? 'Counters differ in how people order' : 'Counters order much the same way',
       body: chi > limit
         ? `Delivery share ranges from ${pct(Math.min(...shares))} to ${pct(Math.max(...shares))}; plan packaging per counter.`
         : `Delivery share runs ${pct(Math.min(...shares))} to ${pct(Math.max(...shares))} across counters. One delivery playbook will do for all of them.`,
