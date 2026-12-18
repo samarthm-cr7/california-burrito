@@ -1,3 +1,4 @@
+import FaceOff from '../components/FaceOff'
 import { toggle } from '../lib/filters'
 import { money, num, pct, rupees } from '../lib/format'
 import { pressable, Section, useWidth } from '../lib/ui'
@@ -30,7 +31,8 @@ function Spark({ values }: { values: number[] }) {
   )
 }
 
-export default function Counters({ meta, filters, result, onChange }: ViewProps) {
+export default function Counters(props: ViewProps) {
+  const { meta, filters, result, onChange } = props
   const [ref, width] = useWidth<HTMLDivElement>()
   const { revenue, orders, units } = result.outlets
   const total = revenue.reduce((s, v) => s + v, 0) || 1
@@ -76,6 +78,8 @@ export default function Counters({ meta, filters, result, onChange }: ViewProps)
           </svg>
         </div>
       </Section>
+
+      <FaceOff {...props} />
 
       <Section title="League table" note="Sparklines show weekly sales for the whole year, each on its own scale, so compare shapes rather than heights.">
         <div className="table-scroll">
