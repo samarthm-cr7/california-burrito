@@ -1,6 +1,7 @@
 """python -m unittest discover api   (needs the database: python etl/build.py)"""
 import json
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from handler import DB, handler
@@ -39,6 +40,14 @@ class ApiTest(unittest.TestCase):
         for params in ({"o": "1) OR 1=1--"}, {"q": "7'; DROP TABLE orders"}, {"sort": "total;--"}):
             status, _ = get("/api/tickets", **params)
             self.assertEqual(status, 400, params)
+
+    def test_concurrent_requests_do_not_share_a_connection(self):
+        def hit(page):
+            status, body = get("/api/tickets", sort="largest", page=str(page % 5 + 1))
+            return status, len(body["rows"]), get(f"/api/tickets/{body['rows'][0]['bill']}")[0]
+
+        with ThreadPoolExecutor(8) as pool:
+            self.assertEqual(set(pool.map(hit, range(48))), {(200, 25, 200)})
 
     def test_unknown_routes_and_bills(self):
         self.assertEqual(get("/api/nope")[0], 404)

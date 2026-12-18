@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 import time
 from datetime import date, timedelta
 from pathlib import Path
@@ -24,16 +25,17 @@ SORTS = {
     "largest": "o.total DESC, o.bill",
 }
 
-_con: sqlite3.Connection | None = None
+_local = threading.local()
 
 
 def connection() -> sqlite3.Connection:
-    global _con
-    if _con is None:
+    """One connection per thread: Lambda has one, the local threaded server has several."""
+    con = getattr(_local, "con", None)
+    if con is None:
         # immutable: the file ships with the code and never changes, so skip all locking
-        _con = sqlite3.connect(f"file:{DB.as_posix()}?mode=ro&immutable=1", uri=True, check_same_thread=False)
-        _con.row_factory = sqlite3.Row
-    return _con
+        con = _local.con = sqlite3.connect(f"file:{DB.as_posix()}?mode=ro&immutable=1", uri=True)
+        con.row_factory = sqlite3.Row
+    return con
 
 
 class BadRequest(ValueError):
