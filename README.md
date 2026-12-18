@@ -177,7 +177,7 @@ Measured in desktop Edge on a laptop. Your numbers will vary; the footer shows y
 
 ## Run locally
 
-Needs Python 3.11+ and Node 20+. Put the assessment workbook at `data/data.xlsx` (it is not committed).
+Needs Python 3.11+ and Node 22.12+. Put the assessment workbook at `data/data.xlsx` (it is not committed).
 
 ```bash
 pip install -r etl/requirements.txt
