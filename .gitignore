@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+__pycache__/
+*.pyc
+# source workbook and everything generated from it
+data/*
+!data/.gitkeep
+*.xlsx
+web/public/data/
+api/orders.db
+.env*
+.aws/
